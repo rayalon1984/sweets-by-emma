@@ -1,0 +1,90 @@
+---
+// Printable QR stickers: one for the site, one per public product. 50mm square, 12 to an A4 page.
+import Base from '../layouts/Base.astro';
+import { publicProducts } from '../lib/publicProducts';
+import { qrSvg } from '../lib/qr';
+import { withBase } from '../lib/base';
+import { absoluteUrl, homePath, productPath } from '../lib/social';
+
+const site = Astro.site!; // set in astro.config.mjs; the codes point there
+const stickers = await Promise.all(
+  [
+    { label: 'לאתר שלנו', url: absoluteUrl(site, homePath('he')) },
+    ...(await publicProducts()).map((p) => ({ label: p.data.title_he, url: absoluteUrl(site, productPath('he', p.id)) })),
+  ].map(async (s) => ({ ...s, svg: await qrSvg(s.url) })),
+);
+const COPIES = 12;
+---
+<Base locale="he" title="Sweets by Emma - מדבקות QR">
+  <main>
+    <header class="controls">
+      <h1>מדבקות QR לקופסאות</h1>
+      <p>בוחרים מדבקה ומדפיסים דף A4. להדפסה בגודל 100%.</p>
+      <label>
+        מה להדפיס?
+        <select id="pick">
+          <option value="">אחת מכל סוג</option>
+          {stickers.map((s, i) => <option value={String(i)}>{`דף שלם: ${s.label}`}</option>)}
+        </select>
+      </label>
+      <button id="print" type="button">הדפסה</button>
+    </header>
+
+    <div class="sheet" id="each">
+      {stickers.map((s) => (
+        <figure class="sticker" data-url={s.url}>
+          <p class="brand" dir="ltr"><img src={withBase('/brand/mark.png')} alt="" width="512" height="512" />Sweets by Emma</p>
+          <div class="code" role="img" aria-label={`QR: ${s.label}`} set:html={s.svg} />
+          <figcaption>{s.label}</figcaption>
+        </figure>
+      ))}
+    </div>
+    <div class="sheet" id="many" hidden></div>
+  </main>
+</Base>
+
+<script define:vars={{ COPIES }}>
+  const pick = document.getElementById('pick');
+  const each = document.getElementById('each');
+  const many = document.getElementById('many');
+  function show() {
+    const one = pick.value === '' ? null : each.children[Number(pick.value)];
+    each.hidden = Boolean(one);
+    many.hidden = !one;
+    many.replaceChildren(...(one ? Array.from({ length: COPIES }, () => one.cloneNode(true)) : []));
+  }
+  pick.addEventListener('change', show);
+  show(); // the browser may restore the selection on reload
+  document.getElementById('print').addEventListener('click', () => window.print());
+</script>
+
+<style is:global>
+  main { padding: 16px; }
+  .controls { max-width: 420px; margin: 0 auto 20px; text-align: center; }
+  .controls h1 { font-size: 22px; margin: 0 0 4px; }
+  .controls label { display: block; margin-bottom: 12px; }
+  .controls select, .controls button { font: inherit; min-height: var(--tap); border-radius: var(--radius-pill); padding: 0 18px; }
+  .controls select { display: block; width: 100%; border: 2px solid var(--gold); background: var(--white); color: var(--choc); }
+  .controls button { border: 0; background: var(--choc); color: var(--cream); }
+
+  .sheet { display: flex; flex-wrap: wrap; justify-content: center; gap: 4mm; max-width: 170mm; margin: 0 auto; }
+  .sheet[hidden] { display: none; }
+  .sticker {
+    width: 50mm; height: 62mm; margin: 0; padding: 2.5mm; overflow: hidden; break-inside: avoid;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    background: #fff; border: 0.3mm dashed var(--gold); border-radius: 4mm; text-align: center;
+  }
+  .sticker .brand { display: flex; align-items: center; gap: 1.5mm; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 10pt; line-height: 1; }
+  .sticker .brand img { width: 7mm; height: 7mm; }
+  .sticker .code { width: 38mm; height: 38mm; }
+  .sticker .code svg { display: block; width: 100%; height: 100%; }
+  .sticker figcaption { font-size: 8.5pt; line-height: 1.2; max-height: 2.4em; overflow: hidden; }
+
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; }
+    main { padding: 0; }
+    .controls { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>

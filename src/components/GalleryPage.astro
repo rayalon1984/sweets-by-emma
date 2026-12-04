@@ -1,0 +1,35 @@
+---
+// Past custom work (themed cakes). These are shown as work already done, not as things to buy by name.
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { copy } from '../lib/copy';
+import { pick } from '../lib/i18n';
+import type { Locale } from '../lib/whatsapp';
+import Header from './Header.astro';
+import { galleryEntries, homePath } from './data';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = copy[locale];
+const entries = await galleryEntries();
+const alternate = `${homePath(locale === 'he' ? 'en' : 'he')}gallery/`;
+---
+<Base locale={locale} title={`${t.gallery} · Sweets by Emma`} description={t.description} alternate={alternate}>
+  <div class="app gallery-page">
+    <Header locale={locale} alternate={alternate} back />
+    <main>
+      <h1>{t.gallery}</h1>
+      {entries.length === 0 && <p>{t.empty}</p>}
+      <ul class="works">
+        {entries.map(({ data }) => (
+          <li>
+            <figure>
+              <Image src={data.photo} alt={pick(locale, data.alt_he, data.alt_en)} widths={[360, 720]} sizes="(max-width: 520px) 50vw, 240px" />
+              <figcaption>{pick(locale, data.title_he, data.title_en)}</figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </main>
+  </div>
+</Base>

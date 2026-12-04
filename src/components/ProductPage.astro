@@ -1,0 +1,42 @@
+---
+import { render } from 'astro:content';
+import settings from '../data/settings.json';
+import Base from '../layouts/Base.astro';
+import { leadText, priceText } from '../lib/cards';
+import { pick } from '../lib/i18n';
+import type { Locale } from '../lib/whatsapp';
+import Actions from './Actions.astro';
+import Header from './Header.astro';
+import Media from './Media.astro';
+import OrderSheet from './OrderSheet.astro';
+import { productPath, productTitle, type Product } from './data';
+
+interface Props { locale: Locale; product: Product; }
+const { locale, product } = Astro.props;
+const title = productTitle(locale, product);
+const price = priceText(locale, product.data.from_price);
+const lead = leadText(locale, product.data.lead_days ?? settings.default_lead_days ?? 3);
+// Descriptions are written in Hebrew only, so the English page shows the Hebrew text.
+const { Content } = await render(product);
+const summary = product.body?.trim().split('\n')[0] || `${title} · ${price}`;
+const alternate = productPath(locale === 'he' ? 'en' : 'he', product.id);
+const pickup = pick(locale, settings.pickup_note_he, settings.pickup_note_en);
+---
+<Base locale={locale} title={`${title} · Sweets by Emma`} description={summary} ogImage={`/og/${product.id}.png`} alternate={alternate}>
+  <div class="app product-page">
+    <Header locale={locale} alternate={alternate} back />
+    <main>
+      <article class="card product">
+        <Media locale={locale} product={product} eager />
+        <div class="info">
+          <h1>{title}</h1>
+          <p class="meta"><span class="price">{price}</span><span class="lead">{lead}</span></p>
+          <Actions locale={locale} product={product} />
+          <div class="description" lang="he" dir="rtl"><Content /></div>
+          {pickup && <p class="pickup">{pickup}</p>}
+        </div>
+      </article>
+    </main>
+  </div>
+  <OrderSheet locale={locale} />
+</Base>

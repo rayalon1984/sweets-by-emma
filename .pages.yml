@@ -1,0 +1,103 @@
+# Pages CMS: Emma's phone-friendly management page (app.pagescms.org).
+# Image paths are written relative to the product files so Astro can optimize them.
+media:
+  - name: products
+    label: תמונות מוצרים
+    input: src/assets/products
+    output: ../../assets/products
+    categories: [image]
+    rename: safe
+  - name: gallery
+    label: תמונות גלריה
+    input: src/assets/gallery
+    output: ../../assets/gallery
+    categories: [image]
+    rename: safe
+
+content:
+  - name: products
+    label: מוצרים
+    type: collection
+    path: src/content/products
+    filename: "{fields.slug}.md"
+    view:
+      fields: [title_he, category, from_price, active]
+      primary: title_he
+    fields:
+      - { name: slug, label: "שם קצר באנגלית לקישור (למשל cookies-box)", type: string, required: true, pattern: { regex: "^[a-z0-9-]+$", message: "רק אותיות קטנות באנגלית, מספרים ומקפים" }, hidden: false }
+      - { name: title_he, label: שם המוצר, type: string, required: true }
+      - { name: title_en, label: "שם באנגלית (לא חובה)", type: string }
+      - name: category
+        label: קטגוריה
+        type: select
+        required: true
+        options:
+          values:
+            - { value: designed-cakes, label: עוגות מעוצבות }
+            - { value: party-sets, label: מארזי יום הולדת }
+            - { value: yeast-cakes, label: עוגות שמרים }
+            - { value: cookies, label: עוגיות }
+            - { value: event-trays, label: מגשי אירוח }
+      - { name: from_price, label: "מחיר התחלתי בשקלים (החל מ-)", type: number }
+      - { name: lead_days, label: "כמה ימים מראש להזמין (ריק = 3)", type: number }
+      - name: photos
+        label: תמונות (הראשונה היא הראשית)
+        type: object
+        list: { min: 1, max: 10 }
+        fields:
+          - { name: src, label: תמונה, type: image, required: true, options: { media: products } }
+          - { name: alt_he, label: "תיאור קצר של התמונה (לנגישות)", type: string, required: true }
+          - { name: alt_en, label: "תיאור באנגלית (לא חובה)", type: string }
+      - { name: featured, label: להבליט בפיד, type: boolean, default: false }
+      - { name: sort, label: "סדר (מספר קטן = מוקדם יותר)", type: number, default: 100 }
+      - { name: active, label: מוצג באתר, type: boolean, default: true }
+      - { name: hold_reason, label: "עצור פרסום (למשל אישור משפחה). למחוק רק אחרי שטופל", type: string }
+      - { name: body, label: תיאור, type: text }
+
+  - name: campaigns
+    label: מבצעים וחגים
+    type: collection
+    path: src/content/campaigns
+    filename: "{fields.start}-{fields.slug}.md"
+    view:
+      fields: [name_he, start, end]
+      primary: name_he
+    fields:
+      - { name: slug, label: "שם קצר באנגלית (למשל hanukkah)", type: string, required: true, pattern: { regex: "^[a-z0-9-]+$", message: "רק אותיות קטנות באנגלית, מספרים ומקפים" } }
+      - { name: name_he, label: שם המבצע, type: string, required: true }
+      - { name: name_en, label: "שם באנגלית (לא חובה)", type: string }
+      - { name: promote_from, label: מתי להתחיל לפרסם, type: date, required: true }
+      - { name: start, label: מתי המבצע מתחיל, type: date, required: true }
+      - { name: end, label: מתי המבצע נגמר, type: date, required: true }
+      - { name: banner_he, label: הטקסט בבאנר, type: string, required: true }
+      - { name: banner_en, label: "טקסט באנגלית (לא חובה)", type: string }
+      - { name: offer_he, label: "פרטי ההצעה (לא חובה)", type: text }
+      - { name: products, label: מוצרים במבצע, type: reference, list: true, options: { collection: products, value: "{slug}", label: "{title_he}" } }
+      - { name: extra_order_dates, label: "ימים נוספים להזמנה, למשל שישי או ערב חג", type: date, list: true }
+
+  - name: gallery
+    label: גלריית עבודות
+    type: collection
+    path: src/content/gallery
+    filename: "{fields.slug}.md"
+    fields:
+      - { name: slug, label: "שם קצר באנגלית", type: string, required: true }
+      - { name: title_he, label: כותרת, type: string, required: true }
+      - { name: title_en, label: "כותרת באנגלית (לא חובה)", type: string }
+      - { name: photo, label: תמונה, type: image, required: true, options: { media: gallery } }
+      - { name: alt_he, label: "תיאור קצר של התמונה", type: string, required: true }
+      - { name: alt_en, label: "תיאור באנגלית (לא חובה)", type: string }
+      - { name: date, label: תאריך, type: date }
+
+  - name: settings
+    label: הגדרות
+    type: file
+    path: src/data/settings.json
+    fields:
+      - { name: whatsapp, label: מספר הווטסאפ להזמנות, type: string }
+      - { name: instagram, label: "שם המשתמש באינסטגרם", type: string }
+      - { name: default_lead_days, label: "כמה ימים מראש להזמין כברירת מחדל", type: number }
+      - { name: closed_dates, label: "ימים שאני סגורה (חופשה, מבחנים)", type: date, list: true }
+      - { name: pickup_note_he, label: הערה על איסוף ומשלוח, type: string }
+      - { name: pickup_note_en, label: "הערה באנגלית", type: string }
+      - { name: order_days, label: "ימי הזמנה (0=ראשון ... 6=שבת)", type: number, list: true, hidden: true }

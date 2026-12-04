@@ -1,0 +1,120 @@
+---
+// One product's video and photos, swiped sideways. Every photo is shown whole over a blurred
+// fill of itself, never hard-cropped.
+import { Image, getImage } from 'astro:assets';
+import { videoPoster } from '../lib/cards';
+import { withBase } from '../lib/base';
+import { copy } from '../lib/copy';
+import { pick } from '../lib/i18n';
+import type { Locale } from '../lib/whatsapp';
+import { productTitle, type Product } from './data';
+
+interface Props {
+  locale: Locale;
+  product: Product;
+  /** The first card on screen: load its picture right away. */
+  eager?: boolean;
+}
+const { locale, product, eager = false } = Astro.props;
+const t = copy[locale];
+const title = productTitle(locale, product);
+const { video: videoPath, photos } = product.data;
+const video = videoPath && withBase(videoPath);
+const fills = await Promise.all(photos.map((p) => getImage({ src: p.src, width: 48, quality: 40 })));
+const total = photos.length + (video ? 1 : 0);
+---
+<div class="media" role="group" aria-label={t.photosOf(title)}>
+  <div class="track" tabindex={total > 1 ? 0 : undefined}>
+    {video && (
+      <div class="slide">
+        <img class="fill" src={videoPoster(video)} alt="" aria-hidden="true" loading={eager ? 'eager' : 'lazy'} />
+        <video muted loop playsinline preload="none" poster={videoPoster(video)} src={video} aria-label={title}></video>
+        <button class="video-toggle" type="button" data-play={t.play} data-pause={t.pause} aria-label={t.play}></button>
+      </div>
+    )}
+    {photos.map((photo, i) => {
+      const first = eager && i === 0 && !video;
+      return (
+        <div class="slide">
+          <img class="fill" src={fills[i].src} alt="" aria-hidden="true" loading={first ? 'eager' : 'lazy'} />
+          <Image
+            class="shot"
+            src={photo.src}
+            alt={pick(locale, photo.alt_he, photo.alt_en)}
+            widths={[360, 640, 960]}
+            sizes="(max-width: 520px) 100vw, 480px"
+            quality={68}
+            loading={first ? 'eager' : 'lazy'}
+            fetchpriority={first ? 'high' : 'auto'}
+          />
+        </div>
+      );
+    })}
+  </div>
+  {total > 1 && (
+    <div class="dots">
+      {Array.from({ length: total }, (_, i) => (
+        <button type="button" class="dot" aria-label={t.photo(i + 1, total)} aria-current={i === 0 ? 'true' : 'false'}></button>
+      ))}
+    </div>
+  )}
+</div>
+
+<script>
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  for (const media of document.querySelectorAll<HTMLElement>('.media')) {
+    const track = media.querySelector<HTMLElement>('.track')!;
+    const slides = [...track.querySelectorAll<HTMLElement>('.slide')];
+    const dots = [...media.querySelectorAll<HTMLButtonElement>('.dot')];
+    if (!dots.length) continue;
+    const current = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          const index = slides.indexOf(e.target as HTMLElement);
+          dots.forEach((d, i) => d.setAttribute('aria-current', String(i === index)));
+        }
+      },
+      { root: track, threshold: 0.6 },
+    );
+    slides.forEach((s) => current.observe(s));
+    dots.forEach((dot, i) =>
+      dot.addEventListener('click', () =>
+        slides[i].scrollIntoView({ inline: 'start', block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }),
+      ),
+    );
+  }
+
+  // Videos loop muted while on screen. With reduced motion, or after a pause, they wait for a tap.
+  const paused = new WeakSet<HTMLVideoElement>();
+  const onScreen = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        const video = e.target as HTMLVideoElement;
+        if (e.intersectionRatio >= 0.6 && !calm.matches && !paused.has(video)) video.play().catch(() => {});
+        else if (e.intersectionRatio < 0.6) video.pause();
+      }
+    },
+    { threshold: [0, 0.6] },
+  );
+  for (const video of document.querySelectorAll<HTMLVideoElement>('.media video')) {
+    const button = video.parentElement!.querySelector<HTMLButtonElement>('.video-toggle')!;
+    const label = () => {
+      button.classList.toggle('playing', !video.paused);
+      button.setAttribute('aria-label', (video.paused ? button.dataset.play : button.dataset.pause)!);
+    };
+    video.addEventListener('play', label);
+    video.addEventListener('pause', label);
+    button.addEventListener('click', () => {
+      if (video.paused) {
+        paused.delete(video);
+        video.play().catch(() => {});
+      } else {
+        paused.add(video);
+        video.pause();
+      }
+    });
+    onScreen.observe(video);
+  }
+</script>

@@ -1,0 +1,42 @@
+/* Official brand pack (Rotem, 2026-12-04): palette and fonts from the Sweets by Emma style guide. */
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/heebo';
+@import '@fontsource/dancing-script/600.css';
+
+/* Contrast (WCAG): coral and gold on cream are below 4.5:1, so they never carry small text.
+   Text on coral buttons is chocolate (6.9:1). Gold text is for dark chocolate backgrounds (6.1:1). */
+:root {
+  --coral: #F68D80;        /* primary accent: buttons, highlights (official) */
+  --coral-deep: #E0705F;   /* pressed state (derived from coral) */
+  --coral-soft: #FCE6E1;   /* soft surfaces (derived tint) */
+  --gold: #C99738;         /* lines, icons, luxury touches (official) */
+  --gold-deep: #C99738;    /* kept for compatibility; same as gold */
+  --berry: #D84A3E;        /* micro accent only (official) */
+  --choc: #2E1E17;         /* primary text, dark surfaces (official) */
+  --choc-soft: #4A3A30;    /* secondary text on cream (derived) */
+  --cream: #FAF6F0;        /* background (official) */
+  --white: #FFFFFF;
+
+  --font-display: 'Fraunces Variable', Georgia, serif;   /* headings */
+  --font-script: 'Dancing Script', cursive;               /* "by Emma" signature only */
+  --font-he: 'Heebo Variable', system-ui, sans-serif;     /* Hebrew and body */
+  --font-ui: 'Heebo Variable', system-ui, sans-serif;     /* buttons, menus */
+
+  --radius: 18px;
+  --radius-pill: 999px;
+  --tap: 48px; /* minimum touch target */
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--cream);
+  color: var(--choc);
+  font-family: var(--font-he);
+  line-height: 1.6;
+}
+img { max-width: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

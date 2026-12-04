@@ -1,0 +1,89 @@
+name: Deploy site and daily campaigns
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # Shortly after midnight in Israel (00:15 in winter, 01:15 in summer).
+    # Rebuilding daily makes campaign banners appear and disappear on their dates.
+    - cron: '15 22 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  # Separate job, so a problem here never stops the deploy.
+  suggest:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # commit refreshed holiday files
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Refresh the holiday files from Hebcal
+        run: |
+          if ! node scripts/campaigns/fetch-holidays.ts; then
+            echo "::warning::Could not refresh holidays; using the committed files."
+            git checkout -- src/data/holidays
+          fi
+
+      - name: Open campaign ideas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/campaigns/suggest.ts --create
+
+      # Commits only when dates or years actually changed.
+      - name: Commit changed holiday files
+        run: |
+          if [ -z "$(git status --porcelain src/data/holidays)" ]; then
+            echo "Holiday files unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/holidays
+          git commit -m "Refresh holiday calendar from Hebcal"
+          git push

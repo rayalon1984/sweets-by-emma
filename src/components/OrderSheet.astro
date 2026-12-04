@@ -1,0 +1,212 @@
+---
+// The order bottom sheet, plus the small behaviours every product screen shares (heart, share, toast).
+import settings from '../data/settings.json';
+import { copy } from '../lib/copy';
+import { pick } from '../lib/i18n';
+import type { Locale } from '../lib/whatsapp';
+import { allCampaigns } from './data';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = copy[locale];
+// Only the date windows go to the browser, so an unannounced campaign's text is never exposed.
+const campaigns = (await allCampaigns()).map(({ data }) => ({
+  promote_from: data.promote_from,
+  start: data.start,
+  end: data.end,
+  extra_order_dates: data.extra_order_dates,
+}));
+const data = JSON.stringify({
+  locale,
+  campaigns,
+  settings: {
+    whatsapp: settings.whatsapp,
+    order_days: settings.order_days,
+    default_lead_days: settings.default_lead_days,
+    closed_dates: settings.closed_dates,
+  },
+  text: { chooseDate: t.chooseDate, noDates: t.noDates, dateGone: t.dateGone, copied: t.copied },
+}).replace(/</g, '\\u003c');
+const pickup = pick(locale, settings.pickup_note_he, settings.pickup_note_en);
+---
+<script type="application/json" id="order-data" is:inline set:html={data}></script>
+
+<dialog class="sheet" id="order-sheet" aria-labelledby="sheet-title">
+  <div class="sheet-head">
+    <div>
+      <h2 id="sheet-title">{t.sheetTitle}</h2>
+      <p class="sheet-product"></p>
+    </div>
+    <button class="icon-button sheet-close" type="button" aria-label={t.close}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+    </button>
+  </div>
+
+  <p class="notice no-number" hidden>{t.noNumber}</p>
+
+  <form>
+    <label>{t.date}<select name="date" required></select></label>
+    <label>{t.name}<input name="name" required maxlength="60" autocomplete="given-name" /></label>
+    <label>{t.quantity}<input name="quantity" maxlength="60" /></label>
+    <label>{t.notes}<textarea name="notes" rows="2" maxlength="500"></textarea></label>
+    {pickup && <p class="pickup">{pickup}</p>}
+    <button class="button send" type="submit">{t.send}</button>
+    <p class="notice sent" role="status" hidden>{t.sent} <a class="retry" href="https://wa.me/" target="_blank" rel="noopener">{t.notOpened}</a></p>
+  </form>
+</dialog>
+
+<div class="toast" role="status"></div>
+
+<script>
+  import { todayIL } from '../lib/dates';
+  import { formatDay } from '../lib/cards';
+  import { HEARTS_KEY, parseHearts, toggleHeart } from '../lib/hearts';
+  import { hasWhatsApp, orderLink, pickupDates } from '../lib/order';
+  import { burst, sprinkle } from './effects';
+
+  // Read when needed, not once at load, so the sheet always reflects the page's current data.
+  const config = () => JSON.parse(document.getElementById('order-data')!.textContent!);
+
+  const sheet = document.getElementById('order-sheet') as HTMLDialogElement;
+  const form = sheet.querySelector('form')!;
+  const field = <T extends Element>(name: string) => form.elements.namedItem(name) as unknown as T;
+  const dateField = field<HTMLSelectElement>('date');
+  const nameField = field<HTMLInputElement>('name');
+  const sent = sheet.querySelector<HTMLElement>('.sent')!;
+  let product = { name: '', path: '', lead: undefined as number | undefined };
+
+  function openDates(): string[] {
+    const { settings, campaigns } = config();
+    return pickupDates({ today: todayIL(), settings, campaigns, leadDays: product.lead });
+  }
+
+  function fillDates(dates: string[]) {
+    const { locale, text } = config();
+    const placeholder = new Option(dates.length ? text.chooseDate : text.noDates, '');
+    dateField.replaceChildren(placeholder, ...dates.map((d) => new Option(formatDay(locale, d), d)));
+  }
+
+  function openSheet(button: HTMLElement) {
+    const { settings } = config();
+    const { name, path, lead } = button.dataset;
+    if (path !== product.path) form.reset();
+    product = { name: name!, path: path!, lead: lead === undefined ? undefined : Number(lead) };
+    sheet.querySelector('.sheet-product')!.textContent = product.name;
+    const ready = hasWhatsApp(settings.whatsapp);
+    sheet.querySelector<HTMLElement>('.no-number')!.hidden = ready;
+    form.hidden = !ready;
+    sent.hidden = true;
+    const chosen = dateField.value;
+    const dates = openDates();
+    fillDates(dates);
+    if (dates.includes(chosen)) dateField.value = chosen;
+    sheet.showModal();
+  }
+
+  sheet.querySelector('.sheet-close')!.addEventListener('click', () => sheet.close());
+  // A tap on the dimmed backdrop lands on the dialog element itself.
+  sheet.addEventListener('click', (e) => {
+    if (e.target === sheet && e.clientY < sheet.getBoundingClientRect().top) sheet.close();
+  });
+  nameField.addEventListener('input', () => nameField.setCustomValidity(''));
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const { locale, settings, text } = config();
+    const name = nameField.value.trim();
+    if (!name) {
+      nameField.value = '';
+      nameField.reportValidity();
+      return;
+    }
+    // The page may have been open since yesterday: check the date again.
+    const dates = openDates();
+    if (!dates.includes(dateField.value)) {
+      fillDates(dates);
+      dateField.setCustomValidity(text.dateGone);
+      dateField.reportValidity();
+      dateField.setCustomValidity('');
+      return;
+    }
+    const link = orderLink(settings.whatsapp, {
+      locale,
+      product: product.name,
+      date: dateField.value,
+      name,
+      quantity: field<HTMLInputElement>('quantity').value.trim(),
+      notes: field<HTMLTextAreaElement>('notes').value.trim(),
+      url: new URL(product.path, location.origin).href,
+    });
+    if (!link) return;
+    const opened = window.open(link, '_blank');
+    if (opened) opened.opener = null;
+    else location.href = link;
+    sheet.querySelector<HTMLAnchorElement>('.retry')!.href = link;
+    sent.hidden = false;
+    sent.scrollIntoView({ block: 'nearest' });
+    sprinkle(sheet);
+  });
+
+  // Hearts
+  const readHearts = (): string[] => {
+    try {
+      return parseHearts(localStorage.getItem(HEARTS_KEY));
+    } catch {
+      return [];
+    }
+  };
+  let hearts = readHearts();
+  const heartButtons = () => document.querySelectorAll<HTMLButtonElement>('button.heart');
+  const paint = () => heartButtons().forEach((b) => b.setAttribute('aria-pressed', String(hearts.includes(b.dataset.id!))));
+  paint();
+  // Coming back with the browser's back button restores an old page: re-read the saved hearts.
+  window.addEventListener('pageshow', () => {
+    hearts = readHearts();
+    paint();
+  });
+
+  let toastTimer = 0;
+  function toast(message: string) {
+    const el = document.querySelector<HTMLElement>('.toast')!;
+    el.textContent = message;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => el.classList.remove('show'), 2500);
+  }
+
+  async function share(button: HTMLElement) {
+    const url = new URL(button.dataset.path!, location.origin).href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: button.dataset.title, url });
+        return;
+      } catch (error) {
+        if ((error as Error).name === 'AbortError') return; // they closed the share menu
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast(config().text.copied);
+    } catch {
+      toast(url);
+    }
+  }
+
+  document.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest<HTMLElement>('button.order, button.heart, button.share, a.idea-send');
+    if (!button) return;
+    if (button.matches('.order')) openSheet(button);
+    else if (button.matches('.share')) share(button);
+    else if (button.matches('.idea-send')) sprinkle(document.body);
+    else {
+      hearts = toggleHeart(hearts, button.dataset.id!);
+      try {
+        localStorage.setItem(HEARTS_KEY, JSON.stringify(hearts));
+      } catch {
+        // private window: the heart lasts until the page closes
+      }
+      paint();
+      if (hearts.includes(button.dataset.id!)) burst(button);
+    }
+  });
+</script>

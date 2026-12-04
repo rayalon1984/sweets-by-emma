@@ -1,0 +1,40 @@
+---
+import './app.css';
+import { copy } from '../lib/copy';
+import type { Locale } from '../lib/whatsapp';
+import { homePath } from './data';
+
+interface Props {
+  locale: Locale;
+  /** This page in the other language. */
+  alternate?: string;
+  galleryLink?: boolean;
+  gridToggle?: boolean;
+  back?: boolean;
+}
+const { locale, alternate, galleryLink = false, gridToggle = false, back = false } = Astro.props;
+const t = copy[locale];
+const otherHref = alternate ?? homePath(locale === 'he' ? 'en' : 'he');
+---
+<header class="topbar">
+  {back && (
+    <a class="icon-button back" href={homePath(locale)} aria-label={t.back}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </a>
+  )}
+  <a class="brand" href={homePath(locale)} dir="ltr">
+    <span class="sweets">SWEETS</span> <span class="by">by Emma</span>
+  </a>
+  <span class="spacer"></span>
+  {galleryLink && (
+    <a class="icon-button" href={`${homePath(locale)}gallery/`} aria-label={t.gallery} title={t.gallery}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01" /></svg>
+    </a>
+  )}
+  {gridToggle && (
+    <button class="icon-button" type="button" id="grid-toggle" aria-pressed="false" aria-label={t.gridView} title={t.gridView}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" /></svg>
+    </button>
+  )}
+  <a class="icon-button lang" href={otherHref} lang={locale === 'he' ? 'en' : 'he'} aria-label={`${t.otherLang.label} - ${t.otherLang.name}`}>{t.otherLang.label}</a>
+</header>

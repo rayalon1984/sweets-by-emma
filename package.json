@@ -1,0 +1,31 @@
+{
+  "name": "sweets-by-emma",
+  "type": "module",
+  "version": "0.0.1",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "vitest run",
+    "check": "npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.0",
+    "@fontsource-variable/heebo": "^5.3.0",
+    "@fontsource/dancing-script": "^5.3.0",
+    "@fontsource/heebo": "^5.3.0",
+    "astro": "^7.4.14",
+    "bidi-js": "^1.1.0",
+    "fontkit": "^3.0.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "private": true
+}

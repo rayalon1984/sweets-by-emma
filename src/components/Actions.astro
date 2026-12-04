@@ -1,0 +1,24 @@
+---
+// "I want this", heart and share. Behaviour is wired once in OrderSheet.astro.
+import { copy } from '../lib/copy';
+import { ui } from '../lib/i18n';
+import type { Locale } from '../lib/whatsapp';
+import { productPath, productTitle, type Product } from './data';
+
+interface Props { locale: Locale; product: Product; }
+const { locale, product } = Astro.props;
+const t = copy[locale];
+const title = productTitle(locale, product);
+const path = productPath(locale, product.id);
+---
+<div class="actions">
+  <button class="button order" type="button" data-name={title} data-path={path} data-lead={product.data.lead_days}>
+    {ui[locale].order}
+  </button>
+  <button class="icon-button heart" type="button" data-id={product.id} aria-pressed="false" aria-label={`${t.heart}: ${title}`}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.2-9.2C1.7 7.6 3.9 4.5 7.1 4.5c2 0 3.7 1.1 4.9 2.8 1.2-1.7 2.9-2.8 4.9-2.8 3.2 0 5.4 3.1 4.3 6.3C19.5 15.4 12 20 12 20z" /></svg>
+  </button>
+  <button class="icon-button share" type="button" data-title={title} data-path={path} aria-label={`${t.share}: ${title}`}>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 12v7h14v-7" /></svg>
+  </button>
+</div>

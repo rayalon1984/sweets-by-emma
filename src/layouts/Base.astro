@@ -1,0 +1,48 @@
+---
+import '../styles/tokens.css';
+import { dirOf } from '../lib/i18n';
+import type { Locale } from '../lib/whatsapp';
+import { withBase } from '../lib/base';
+
+interface Props {
+  locale: Locale;
+  title?: string;
+  description?: string;
+  /** Share preview image, as a path such as /og/<id>.png. */
+  ogImage?: string;
+  /** Path of the same page in the other language, when there is one. */
+  alternate?: string;
+}
+const { locale, title = 'Sweets by Emma', description = '', ogImage, alternate } = Astro.props;
+const absolute = (path: string) => new URL(path, Astro.site).href;
+const url = absolute(Astro.url.pathname);
+const otherLocale = locale === 'he' ? 'en' : 'he';
+---
+<!doctype html>
+<html lang={locale} dir={dirOf(locale)}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2E1E17" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+    <link rel="manifest" href={withBase('/manifest.webmanifest')} />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={url} />
+    {alternate && <link rel="alternate" hreflang={locale} href={url} />}
+    {alternate && <link rel="alternate" hreflang={otherLocale} href={absolute(alternate)} />}
+    <meta property="og:site_name" content="Sweets by Emma" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content={locale === 'he' ? 'he_IL' : 'en_US'} />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={url} />
+    {ogImage && <meta property="og:image" content={absolute(withBase(ogImage))} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

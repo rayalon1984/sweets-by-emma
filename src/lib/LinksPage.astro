@@ -1,0 +1,61 @@
+---
+// The link-in-bio page, shared by /links and /en/links.
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import settings from '../data/settings.json';
+import { visibleCampaigns } from './campaigns';
+import { todayIL } from './dates';
+import { pick } from './i18n';
+import { publicProducts } from './publicProducts';
+import { withBase } from './base';
+import { campaignPath, homePath, instagramUrl, whatsappChatUrl } from './social';
+import type { Locale } from './whatsapp';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+
+const copy = {
+  he: { title: 'Sweets by Emma - קישורים', description: 'כל הקישורים של Sweets by Emma', site: 'לכל המתוקים', whatsapp: 'וואטסאפ', instagram: 'אינסטגרם', other: 'English' },
+  en: { title: 'Sweets by Emma - Links', description: 'All Sweets by Emma links', site: 'See all the sweets', whatsapp: 'WhatsApp', instagram: 'Instagram', other: 'עברית' },
+}[locale];
+
+const publicIds = new Set((await publicProducts()).map((p) => p.id));
+// Computed at build time; the daily rebuild moves campaigns in and out.
+const campaigns = visibleCampaigns((await getCollection('campaigns')).map((c) => c.data), todayIL());
+const whatsapp = whatsappChatUrl(settings.whatsapp);
+const instagram = instagramUrl(settings.instagram);
+---
+<Base locale={locale} title={copy.title} description={copy.description}>
+  <main>
+    <h1><img src={withBase('/brand/logo.png')} alt="Sweets by Emma" width="720" height="805" /></h1>
+    <ul>
+      {campaigns.map((c) => (
+        <li>
+          <a class="campaign" href={campaignPath(locale, c.products, publicIds)}>
+            <strong>{pick(locale, c.banner_he, c.banner_en)}</strong>
+          </a>
+        </li>
+      ))}
+      <li><a class="primary" href={homePath(locale)}>{copy.site}</a></li>
+      {whatsapp && <li><a href={whatsapp} rel="noopener">{copy.whatsapp}</a></li>}
+      {instagram && <li><a href={instagram} rel="noopener">{copy.instagram}</a></li>}
+    </ul>
+    <a class="lang" href={withBase(locale === 'he' ? '/en/links' : '/links')} lang={locale === 'he' ? 'en' : 'he'}>{copy.other}</a>
+  </main>
+</Base>
+
+<style>
+  main { max-width: 420px; margin: 0 auto; padding: 32px 20px 40px; text-align: center; }
+  h1 { margin: 0 0 28px; }
+  h1 img { width: 210px; height: auto; margin: 0 auto; }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  li a {
+    display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 12px 20px;
+    border: 2px solid var(--gold); border-radius: var(--radius-pill);
+    background: var(--white); color: var(--choc); font-size: 18px; text-decoration: none;
+  }
+  li a.primary { background: var(--choc); border-color: var(--choc); color: var(--cream); }
+  li a.campaign { background: var(--coral-soft); border-color: var(--coral); border-radius: var(--radius); }
+  li a:focus-visible, .lang:focus-visible { outline: 3px solid var(--berry); outline-offset: 2px; }
+  .lang { display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap); margin-top: 20px; color: var(--choc-soft); font-family: var(--font-ui); }
+</style>

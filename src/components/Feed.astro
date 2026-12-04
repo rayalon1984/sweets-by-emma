@@ -1,0 +1,156 @@
+---
+// The home screen: a full-screen vertical feed, with the same cards re-laid out as the catalogue grid.
+import settings from '../data/settings.json';
+import { leadText, priceText } from '../lib/cards';
+import { copy } from '../lib/copy';
+import { CATEGORIES } from '../content.config';
+import { todayIL } from '../lib/dates';
+import { buildFeed } from '../lib/feed';
+import { pick } from '../lib/i18n';
+import { ideaLink } from '../lib/order';
+import type { Locale } from '../lib/whatsapp';
+import Actions from './Actions.astro';
+import Header from './Header.astro';
+import Media from './Media.astro';
+import OrderSheet from './OrderSheet.astro';
+import { allCampaigns, galleryEntries, homePath, productPath, productTitle, publicProducts } from './data';
+
+interface Props { locale: Locale; }
+const { locale } = Astro.props;
+const t = copy[locale];
+// The daily rebuild keeps campaign banners on time.
+const items = buildFeed({ products: await publicProducts(), campaigns: await allCampaigns(), today: todayIL() });
+const hasGallery = (await galleryEntries()).length > 0;
+const chips = ['all', ...CATEGORIES] as const;
+const firstProduct = items.find((i) => i.kind === 'product');
+const idea = ideaLink(settings.whatsapp, locale);
+---
+<div class="app home">
+  <Header locale={locale} alternate={homePath(locale === 'he' ? 'en' : 'he')} galleryLink={hasGallery} gridToggle />
+  <nav class="chips" aria-label={t.chipsLabel}>
+    {chips.map((c) => (
+      <button type="button" class="chip" data-filter={c} aria-pressed={c === 'all' ? 'true' : 'false'}>{t.chips[c]}</button>
+    ))}
+  </nav>
+
+  <main class="feed" data-view="feed" data-grid-label={t.gridView} data-feed-label={t.feedView}>
+    <h1 class="visually-hidden">Sweets by Emma</h1>
+    {items.map((item, index) => {
+      if (item.kind === 'campaign') {
+        const c = item.campaign.data;
+        const offer = c.offer_he && pick(locale, c.offer_he, c.offer_en);
+        // Offer "have a look" only when one of this campaign's own products really follows.
+        const next = items[index + 1];
+        const leads = next?.kind === 'product' && c.products.some((ref) => ref.id === next.product.id);
+        return (
+          <section class="card banner" data-kind="campaign">
+            <h2>{pick(locale, c.name_he, c.name_en)}</h2>
+            <p class="banner-text">{pick(locale, c.banner_he, c.banner_en)}</p>
+            {offer && <p>{offer}</p>}
+            {leads && <button type="button" class="button next-card">{t.seeCampaign}</button>}
+          </section>
+        );
+      }
+      if (item.kind === 'product') {
+        const p = item.product;
+        return (
+          <article class="card product" data-kind="product" data-category={p.data.category}>
+            <Media locale={locale} product={p} eager={item === firstProduct} />
+            <div class="info">
+              <h2><a href={productPath(locale, p.id)}>{productTitle(locale, p)}</a></h2>
+              <p class="meta">
+                <span class="price">{priceText(locale, p.data.from_price)}</span>
+                <span class="lead">{leadText(locale, p.data.lead_days ?? settings.default_lead_days ?? 3)}</span>
+              </p>
+              <Actions locale={locale} product={p} />
+            </div>
+          </article>
+        );
+      }
+      return (
+        <Fragment>
+          <p class="card empty" hidden={!!firstProduct}>{t.empty}</p>
+          <section class="card idea" data-kind="idea">
+            <h2>{t.ideaTitle}</h2>
+            <p>{t.ideaText}</p>
+            {idea ? (
+              <a class="button idea-send" href={idea} target="_blank" rel="noopener">{t.ideaButton}</a>
+            ) : (
+              <p class="notice">{t.noNumber}</p>
+            )}
+          </section>
+        </Fragment>
+      );
+    })}
+  </main>
+
+  <p class="swipe-hint" aria-hidden="true" hidden><span>↑</span>{t.swipeHint}</p>
+</div>
+<OrderSheet locale={locale} />
+
+<script>
+  const feed = document.querySelector<HTMLElement>('.feed')!;
+  const cards = [...feed.querySelectorAll<HTMLElement>('.card[data-kind]')];
+  const empty = feed.querySelector<HTMLElement>('.empty')!;
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      const filter = chip.dataset.filter!;
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      for (const card of cards) {
+        const { kind, category } = card.dataset;
+        card.hidden = filter !== 'all' && kind !== 'idea' && category !== filter;
+      }
+      empty.hidden = cards.some((c) => c.dataset.kind === 'product' && !c.hidden);
+      feed.scrollTop = 0;
+      chip.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    });
+  }
+
+  const toggle = document.getElementById('grid-toggle')!;
+  toggle.addEventListener('click', () => {
+    const grid = feed.dataset.view !== 'grid';
+    feed.dataset.view = grid ? 'grid' : 'feed';
+    toggle.setAttribute('aria-pressed', String(grid));
+    const label = (grid ? feed.dataset.feedLabel : feed.dataset.gridLabel)!;
+    toggle.setAttribute('aria-label', label);
+    toggle.title = label;
+    // The catalogue shows each product's first picture.
+    feed.querySelectorAll('.track').forEach((track) => track.firstElementChild?.scrollIntoView({ inline: 'start', block: 'nearest' }));
+    feed.scrollTop = 0;
+  });
+
+  feed.addEventListener('click', (event) => {
+    const target = event.target as Element;
+    const next = target.closest('.next-card')?.closest('.card')?.nextElementSibling;
+    if (next) next.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    // In the catalogue a tap on the picture opens the product.
+    if (feed.dataset.view === 'grid' && target.closest('.media') && !target.closest('button')) {
+      target.closest('.card')!.querySelector<HTMLAnchorElement>('h2 a')!.click();
+    }
+  });
+
+  // Swipe hint, first visit only.
+  const hint = document.querySelector<HTMLElement>('.swipe-hint')!;
+  let seen = true;
+  try {
+    seen = localStorage.getItem('sbe:hint') === '1';
+  } catch {
+    // storage blocked: skip the hint
+  }
+  if (!seen && cards.length > 1) {
+    hint.hidden = false;
+    const dismiss = () => {
+      hint.hidden = true;
+      try {
+        localStorage.setItem('sbe:hint', '1');
+      } catch {
+        // nothing to remember
+      }
+    };
+    window.setTimeout(dismiss, 5000);
+    feed.addEventListener('scroll', dismiss, { once: true, passive: true });
+    document.addEventListener('pointerdown', dismiss, { once: true });
+  }
+</script>

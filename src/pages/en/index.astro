@@ -1,0 +1,9 @@
+---
+import { withBase } from '../../lib/base';
+import Base from '../../layouts/Base.astro';
+import Feed from '../../components/Feed.astro';
+import { copy } from '../../lib/copy';
+---
+<Base locale="en" description={copy.en.description} alternate={withBase('/')}>
+  <Feed locale="en" />
+</Base>

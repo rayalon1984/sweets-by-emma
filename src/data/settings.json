@@ -1,0 +1,15 @@
+{
+  "whatsapp": "0542871023",
+  "instagram": "",
+  "order_days": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "default_lead_days": 3,
+  "closed_dates": [],
+  "pickup_note_he": "איסוף מהקיבוץ, משלוח באזור בתיאום",
+  "pickup_note_en": "Pickup from the kibbutz, local delivery by arrangement"
+}
