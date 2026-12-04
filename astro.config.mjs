@@ -1,10 +1,12 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import { fileURLToPath } from 'node:url';
+import { heldMedia } from './src/lib/heldMedia.ts';
 import { pruneUnreferencedMedia } from './src/lib/pruneMedia.ts';
 
 export default defineConfig({
   integrations: [
+    heldMedia(),
     {
       // Held products have no page; this also removes their photos and videos from the build.
       name: 'prune-unreferenced-media',
