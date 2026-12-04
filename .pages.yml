@@ -48,6 +48,7 @@ content:
           - { name: src, label: תמונה, type: image, required: true, options: { media: products } }
           - { name: alt_he, label: "תיאור קצר של התמונה (לנגישות)", type: string, required: true }
           - { name: alt_en, label: "תיאור באנגלית (לא חובה)", type: string }
+      - { name: video, label: "סרטון (רותם ממלא)", type: string } # listed so a CMS save keeps it; held products need it
       - { name: featured, label: להבליט בפיד, type: boolean, default: false }
       - { name: sort, label: "סדר (מספר קטן = מוקדם יותר)", type: number, default: 100 }
       - { name: active, label: מוצג באתר, type: boolean, default: true }
