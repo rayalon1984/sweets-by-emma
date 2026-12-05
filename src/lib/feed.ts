@@ -26,7 +26,35 @@ export function categoriesOf(data: { category: string; also_in?: readonly string
   return [...new Set([data.category, ...(data.also_in ?? [])])];
 }
 
-/** Visible campaigns with their products, then bestsellers, party sets, event trays, the rest, and the idea card. */
+/** Products of this category share one horizontal carousel, placed where the first of them would be. */
+export const RAIL_CATEGORY = 'cakes';
+
+export type FeedEntry<P, C> = { kind: 'item'; item: FeedItem<P, C> } | { kind: 'rail'; products: P[] };
+
+/** Collapses every RAIL_CATEGORY product into one rail entry, at the position of the first one. */
+export function groupRail<P extends FeedProduct, C>(items: FeedItem<P, C>[]): FeedEntry<P, C>[] {
+  const isRail = (i: FeedItem<P, C>) => i.kind === 'product' && i.product.data.category === RAIL_CATEGORY;
+  const products = items.filter(isRail).map((i) => (i as { product: P }).product);
+  const entries: FeedEntry<P, C>[] = [];
+  let railPlaced = false;
+  for (const item of items) {
+    if (isRail(item)) {
+      if (!railPlaced) entries.push({ kind: 'rail', products });
+      railPlaced = true;
+    } else {
+      entries.push({ kind: 'item', item });
+    }
+  }
+  return entries;
+}
+
+/** Order of the sections on the "all" view, as Rotem set it. Categories not listed follow after. */
+export const SECTION_ORDER = ['party-sets', 'event-trays', 'designed-cakes', 'cakes'] as const;
+
+/**
+ * Visible campaigns with their products, then the sections in SECTION_ORDER, then any other category,
+ * then featured products, then the rest, all by sort, then the idea card.
+ */
 export function buildFeed<P extends FeedProduct, C extends FeedCampaign>(input: {
   products: P[];
   campaigns: C[];
@@ -51,9 +79,8 @@ export function buildFeed<P extends FeedProduct, C extends FeedCampaign>(input: 
   }
 
   const sorted = [...input.products].sort((a, b) => a.data.sort - b.data.sort || a.id.localeCompare(b.id));
+  for (const section of SECTION_ORDER) sorted.filter((p) => p.data.category === section).forEach(place);
   sorted.filter((p) => p.data.featured).forEach(place);
-  sorted.filter((p) => p.data.category === 'party-sets').forEach(place);
-  sorted.filter((p) => p.data.category === 'event-trays').forEach(place);
   sorted.forEach(place);
 
   items.push({ kind: 'idea' });

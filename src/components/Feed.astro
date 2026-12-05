@@ -1,28 +1,28 @@
 ---
 // The home screen: a full-screen vertical feed, with the same cards re-laid out as the catalogue grid.
 import settings from '../data/settings.json';
-import { leadText, priceText } from '../lib/cards';
 import { copy } from '../lib/copy';
 import { CATEGORIES } from '../content.config';
 import { todayIL } from '../lib/dates';
-import { buildFeed, categoriesOf } from '../lib/feed';
+import { buildFeed, categoriesOf, groupRail } from '../lib/feed';
 import { pick } from '../lib/i18n';
 import { ideaLink } from '../lib/order';
 import type { Locale } from '../lib/whatsapp';
-import Actions from './Actions.astro';
 import Header from './Header.astro';
-import Media from './Media.astro';
 import OrderSheet from './OrderSheet.astro';
-import { allCampaigns, galleryEntries, homePath, productPath, productTitle, publicProducts } from './data';
+import ProductCard from './ProductCard.astro';
+import { allCampaigns, galleryEntries, homePath, publicProducts } from './data';
 
 interface Props { locale: Locale; }
 const { locale } = Astro.props;
 const t = copy[locale];
 // The daily rebuild keeps campaign banners on time.
 const items = buildFeed({ products: await publicProducts(), campaigns: await allCampaigns(), today: todayIL() });
+const entries = groupRail(items);
 const hasGallery = (await galleryEntries()).length > 0;
 const chips = ['all', ...CATEGORIES] as const;
 const firstProduct = items.find((i) => i.kind === 'product');
+const firstId = firstProduct?.kind === 'product' ? firstProduct.product.id : undefined;
 const idea = ideaLink(settings.whatsapp, locale);
 ---
 <div class="app home">
@@ -35,13 +35,26 @@ const idea = ideaLink(settings.whatsapp, locale);
 
   <main class="feed" data-view="feed" data-grid-label={t.gridView} data-feed-label={t.feedView}>
     <h1 class="visually-hidden">Sweets by Emma</h1>
-    {items.map((item, index) => {
+    {entries.map((entry, index) => {
+      if (entry.kind === 'rail') {
+        // One swipeable row of products: each slide's own order button is for the slide on screen.
+        return (
+          <div class="rail" data-rail>
+            {entry.products.map((p) => (
+              <ProductCard locale={locale} product={p} eager={p.id === firstId} />
+            ))}
+          </div>
+        );
+      }
+      const item = entry.item;
       if (item.kind === 'campaign') {
         const c = item.campaign.data;
         const offer = c.offer_he && pick(locale, c.offer_he, c.offer_en);
         // Offer "have a look" only when one of this campaign's own products really follows.
-        const next = items[index + 1];
-        const leads = next?.kind === 'product' && c.products.some((ref) => ref.id === next.product.id);
+        const next = entries[index + 1];
+        const leads = next?.kind === 'rail'
+          ? next.products.some((p) => c.products.some((ref) => ref.id === p.id))
+          : next?.kind === 'item' && next.item.kind === 'product' && c.products.some((ref) => ref.id === next.item.product.id);
         return (
           <section class="card banner" data-kind="campaign">
             <h2>{pick(locale, c.name_he, c.name_en)}</h2>
@@ -52,20 +65,7 @@ const idea = ideaLink(settings.whatsapp, locale);
         );
       }
       if (item.kind === 'product') {
-        const p = item.product;
-        return (
-          <article class="card product" data-kind="product" data-categories={categoriesOf(p.data).join(' ')}>
-            <Media locale={locale} product={p} eager={item === firstProduct} />
-            <div class="info">
-              <h2><a href={productPath(locale, p.id)}>{productTitle(locale, p)}</a></h2>
-              <p class="meta">
-                <span class="price">{priceText(locale, p.data.from_price)}</span>
-                <span class="lead">{leadText(locale, p.data.lead_days ?? settings.default_lead_days ?? 3)}</span>
-              </p>
-              <Actions locale={locale} product={p} />
-            </div>
-          </article>
-        );
+        return <ProductCard locale={locale} product={item.product} eager={item === firstProduct} />;
       }
       return (
         <Fragment>
@@ -89,8 +89,11 @@ const idea = ideaLink(settings.whatsapp, locale);
 <OrderSheet locale={locale} />
 
 <script>
+  import { PEEK_KEY, shouldPeek } from '../lib/peek';
+
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const cards = [...feed.querySelectorAll<HTMLElement>('.card[data-kind]')];
+  const rails = [...feed.querySelectorAll<HTMLElement>('.rail')];
   const empty = feed.querySelector<HTMLElement>('.empty')!;
   const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
 
@@ -102,6 +105,8 @@ const idea = ideaLink(settings.whatsapp, locale);
         const { kind, categories = '' } = card.dataset;
         card.hidden = filter !== 'all' && kind !== 'idea' && !categories.split(' ').includes(filter);
       }
+      // A rail with no slide left to show is hidden as a whole.
+      for (const rail of rails) rail.hidden = [...rail.children].every((c) => (c as HTMLElement).hidden);
       empty.hidden = cards.some((c) => c.dataset.kind === 'product' && !c.hidden);
       feed.scrollTop = 0;
       chip.scrollIntoView({ inline: 'nearest', block: 'nearest' });
@@ -130,6 +135,34 @@ const idea = ideaLink(settings.whatsapp, locale);
       target.closest('.card')!.querySelector<HTMLAnchorElement>('h2 a')!.click();
     }
   });
+
+  // Peek once per visit: the cards lift a little so the next one shows, like a vertical video feed.
+  window.setTimeout(() => {
+    let shown = true;
+    try {
+      shown = sessionStorage.getItem(PEEK_KEY) === '1';
+    } catch {
+      // storage blocked: skip the peek
+    }
+    const go = shouldPeek({
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      alreadyShown: shown,
+      view: feed.dataset.view,
+      scrollTop: feed.scrollTop,
+      visibleCards: cards.filter((c) => !c.hidden).length,
+    });
+    if (!go) return;
+    try {
+      sessionStorage.setItem(PEEK_KEY, '1');
+    } catch {
+      // nothing to remember
+    }
+    const stop = () => feed.classList.remove('peek');
+    // A timer, not animationend: a filter tap may hide the cards mid-peek, and the class must not stay behind.
+    window.setTimeout(stop, 1400);
+    feed.addEventListener('pointerdown', stop, { once: true });
+    feed.classList.add('peek');
+  }, 900);
 
   // Swipe hint, first visit only.
   const hint = document.querySelector<HTMLElement>('.swipe-hint')!;
