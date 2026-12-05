@@ -16,7 +16,7 @@ body:has(.app) { background: var(--cream); }
 /* Top bar and chips */
 .topbar { display: flex; align-items: center; gap: 4px; padding: max(6px, env(safe-area-inset-top)) 8px 2px 12px; }
 .brand { display: flex; align-items: center; gap: 6px; min-height: var(--tap); white-space: nowrap; color: var(--choc); text-decoration: none; }
-.brand-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.brand-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .mark { width: auto; height: 36px; }
 /* The cupcake is a button (cream/chocolate). A soft glow pulses a few times to invite a tap, then rests;
    once the visitor has chosen, it stays still. Reduced motion stops it via tokens.css. */
