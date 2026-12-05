@@ -107,6 +107,9 @@ html:not([data-theme-chosen]) .theme-toggle .mark { animation: bob 2.2s ease-in-
   color: var(--cream); pointer-events: none; animation: nudge 1.2s ease-in-out infinite;
 }
 @keyframes nudge { 50% { transform: translateY(-14px); } }
+/* One-time peek: the cards lift so the next one shows, then settle (src/lib/peek.ts says when). */
+.feed.peek > .card { animation: peek 1.3s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+@keyframes peek { 35% { transform: translateY(-16%); } 70% { transform: none; } 85% { transform: translateY(-4%); } 100% { transform: none; } }
 
 /* Catalogue view: the same cards, two to a row. */
 .feed[data-view='grid'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; align-items: stretch; gap: 10px; padding: 4px 10px 16px; scroll-snap-type: none; }
