@@ -58,6 +58,9 @@ html:not([data-theme-chosen]) .theme-toggle .mark { animation: bob 2.2s ease-in-
 /* Feed */
 .feed { flex: 1; min-height: 0; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior-y: contain; scrollbar-width: none; position: relative; }
 .feed > .card { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
+/* One sideways carousel of products, one full screen per slide. */
+.feed > .rail { height: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; scroll-snap-align: start; scroll-snap-stop: always; }
+.rail > .card.product { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .card.product { display: flex; flex-direction: column; margin: 0; }
 .card h2 { font-weight: 400; }
 
@@ -108,12 +111,14 @@ html:not([data-theme-chosen]) .theme-toggle .mark { animation: bob 2.2s ease-in-
 }
 @keyframes nudge { 50% { transform: translateY(-14px); } }
 /* One-time peek: the cards lift so the next one shows, then settle (src/lib/peek.ts says when). */
-.feed.peek > .card { animation: peek 1.3s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+.feed.peek > .card, .feed.peek > .rail { animation: peek 1.3s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
 @keyframes peek { 35% { transform: translateY(-16%); } 70% { transform: none; } 85% { transform: translateY(-4%); } 100% { transform: none; } }
 
 /* Catalogue view: the same cards, two to a row. */
 .feed[data-view='grid'] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; align-items: stretch; gap: 10px; padding: 4px 10px 16px; scroll-snap-type: none; }
 .feed[data-view='grid'] > .card { height: auto; scroll-snap-align: none; }
+.feed[data-view='grid'] .rail { display: contents; }
+.feed[data-view='grid'] .rail > .card.product { flex: none; height: auto; scroll-snap-align: none; }
 .feed[data-view='grid'] > .banner, .feed[data-view='grid'] > .idea, .feed[data-view='grid'] > .empty { grid-column: 1 / -1; border-radius: var(--radius); }
 .feed[data-view='grid'] > .idea { border: 1px solid var(--choc-soft); }
 .feed[data-view='grid'] .product { border: 1px solid var(--coral-soft); background: var(--white); border-radius: var(--radius); overflow: hidden; }
