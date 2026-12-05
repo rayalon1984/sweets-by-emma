@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFeed, isPublic } from '../src/lib/feed';
+import { buildFeed, groupRail, isPublic } from '../src/lib/feed';
 
 type P = Parameters<typeof buildFeed>[0]['products'][number];
 const product = (id: string, data: Partial<P['data']> = {}): P => ({
@@ -84,5 +84,26 @@ describe('feed order', () => {
 
   it('still ends with the idea card when there are no products', () => {
     expect(keys(buildFeed({ products: [], campaigns: [], today: '2026-12-04' }))).toEqual(['idea']);
+  });
+});
+
+describe('cake carousel', () => {
+  const cake = (id: string, sort: number) => product(id, { category: 'cakes', sort });
+  const tray = product('trays', { category: 'event-trays', sort: 1 });
+
+  it('puts every cake into one rail at the first cake position', () => {
+    const items = buildFeed({
+      products: [cake('apple', 40), tray, cake('lotus', 50), cake('yeast', 70)],
+      campaigns: [],
+      today: '2026-12-04',
+    });
+    const entries = groupRail(items);
+    expect(entries.map((e) => (e.kind === 'rail' ? e.products.map((p) => p.id) : (e.item.kind === 'product' ? e.item.product.id : e.item.kind))))
+      .toEqual(['trays', ['apple', 'lotus', 'yeast'], 'idea']);
+  });
+
+  it('leaves the list alone when there are no cakes', () => {
+    const items = buildFeed({ products: [tray], campaigns: [], today: '2026-12-04' });
+    expect(groupRail(items).map((e) => e.kind)).toEqual(['item', 'item']);
   });
 });
