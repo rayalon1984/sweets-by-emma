@@ -35,7 +35,7 @@ content:
           values:
             - { value: designed-cakes, label: עוגות מעוצבות }
             - { value: party-sets, label: מארזי יום הולדת }
-            - { value: cakes, label: עוגות להזמנה }
+            - { value: cakes, label: עוגות נוספות }
             - { value: cookies, label: עוגיות ומיוחדים }
             - { value: event-trays, label: מגשי אירוח }
       - { name: also_in, type: string, list: true, hidden: true } # not shown to Emma; listed so a CMS save keeps event-trays under cakes

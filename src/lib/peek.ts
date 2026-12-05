@@ -22,7 +22,7 @@ export interface RailNudgeState {
   visibleSlides: number;
 }
 
-/** The cakes rail ("עוגות נוספות" in the brief) is a sideways row, not a dotted carousel: nudge it once so the next cake shows. */
+/** The "more cakes" rail is a sideways row, not a dotted carousel: nudge it once so the next cake shows. */
 export function shouldNudgeRail(s: RailNudgeState): boolean {
   return !s.reducedMotion && !s.alreadyShown && s.view === 'feed' && s.scrollLeft === 0 && s.visibleSlides > 1;
 }

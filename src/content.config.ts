@@ -8,7 +8,7 @@ const isoDate = z.preprocess(
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
 );
 
-// Chip order on the home screen. "Cakes to order" sits right after "all" so a phone shows it without scrolling the chips.
+// Chip order on the home screen. "More cakes" sits right after "all" so a phone shows it without scrolling the chips.
 export const CATEGORIES = ['cakes', 'designed-cakes', 'party-sets', 'cookies', 'event-trays'] as const;
 
 const products = defineCollection({
