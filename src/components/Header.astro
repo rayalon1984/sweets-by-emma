@@ -1,5 +1,7 @@
 ---
 import './app.css';
+import { Image } from 'astro:assets';
+import mark from '../assets/brand/mark.png';
 import { copy } from '../lib/copy';
 import type { Locale } from '../lib/whatsapp';
 import { homePath } from './data';
@@ -23,6 +25,7 @@ const otherHref = alternate ?? homePath(locale === 'he' ? 'en' : 'he');
     </a>
   )}
   <a class="brand" href={homePath(locale)} dir="ltr">
+    <Image class="mark" src={mark} alt="" height={36} densities={[1, 2, 3]} loading="eager" />
     <span class="sweets">SWEETS</span> <span class="by">by Emma</span>
   </a>
   <span class="spacer"></span>

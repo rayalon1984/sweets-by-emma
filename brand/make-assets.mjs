@@ -54,6 +54,8 @@ async function square(size, fill, background = CLEAR) {
 await mkdir('public/brand', { recursive: true });
 await writeFile('brand/logo-transparent.png', logo);
 await writeFile('brand/mark-transparent.png', mark);
+await mkdir('src/assets/brand', { recursive: true });
+await writeFile('src/assets/brand/mark.png', mark); // header cupcake, optimised by Astro
 await writeFile('public/brand/logo.png', await sharp(logo).resize({ width: 720 }).png({ compressionLevel: 9 }).toBuffer());
 await writeFile('public/brand/mark.png', await square(512, 1));
 
