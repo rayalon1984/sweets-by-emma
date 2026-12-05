@@ -21,7 +21,13 @@ export type FeedItem<P, C> =
   | { kind: 'product'; product: P }
   | { kind: 'idea' };
 
-/** Visible campaigns with their products, then bestsellers, party sets, event trays, the rest, and the idea card. */
+/** Order of the sections on the "all" view, as Rotem set it. Categories not listed follow after. */
+export const SECTION_ORDER = ['party-sets', 'event-trays', 'designed-cakes', 'cakes'] as const;
+
+/**
+ * Visible campaigns with their products, then the sections in SECTION_ORDER, then any other category,
+ * then featured products, then the rest, all by sort, then the idea card.
+ */
 export function buildFeed<P extends FeedProduct, C extends FeedCampaign>(input: {
   products: P[];
   campaigns: C[];
@@ -46,9 +52,8 @@ export function buildFeed<P extends FeedProduct, C extends FeedCampaign>(input: 
   }
 
   const sorted = [...input.products].sort((a, b) => a.data.sort - b.data.sort || a.id.localeCompare(b.id));
+  for (const section of SECTION_ORDER) sorted.filter((p) => p.data.category === section).forEach(place);
   sorted.filter((p) => p.data.featured).forEach(place);
-  sorted.filter((p) => p.data.category === 'party-sets').forEach(place);
-  sorted.filter((p) => p.data.category === 'event-trays').forEach(place);
   sorted.forEach(place);
 
   items.push({ kind: 'idea' });

@@ -35,24 +35,36 @@ describe('feed order', () => {
     product('party', { category: 'party-sets', sort: 80 }),
     product('best-2', { featured: true, sort: 20 }),
     product('best-1', { featured: true, sort: 10 }),
+    product('lotus', { category: 'cakes', sort: 50 }),
+    product('designed', { category: 'designed-cakes', featured: true, sort: 10 }),
+    product('apple', { category: 'cakes', sort: 40 }),
   ];
 
-  it('goes bestsellers, party sets, event trays, rest by sort, then the idea card', () => {
+  it('goes party sets, event trays, designed cakes, cakes, then the rest (featured first), then the idea card', () => {
     expect(keys(buildFeed({ products, campaigns: [], today: '2026-12-04' }))).toEqual([
-      'best-1', 'best-2', 'party', 'trays', 'rest-early', 'rest-late', 'idea',
+      'party', 'trays', 'designed', 'apple', 'lotus', 'best-1', 'best-2', 'rest-early', 'rest-late', 'idea',
     ]);
+  });
+
+  it('keeps each section in sort order', () => {
+    const items = buildFeed({
+      products: [product('a', { category: 'cakes', sort: 9 }), product('b', { category: 'cakes', sort: 1 })],
+      campaigns: [],
+      today: '2026-12-04',
+    });
+    expect(keys(items)).toEqual(['b', 'a', 'idea']);
   });
 
   it('puts a visible campaign and its products first, without repeating them', () => {
     const items = buildFeed({ products, campaigns: [campaign('hanukkah', ['rest-late', 'best-2'])], today: '2026-12-04' });
     expect(keys(items)).toEqual([
-      'campaign:hanukkah', 'rest-late', 'best-2', 'best-1', 'party', 'trays', 'rest-early', 'idea',
+      'campaign:hanukkah', 'rest-late', 'best-2', 'party', 'trays', 'designed', 'apple', 'lotus', 'best-1', 'rest-early', 'idea',
     ]);
   });
 
   it('ignores campaigns outside their window', () => {
     const items = buildFeed({ products, campaigns: [campaign('hanukkah', ['rest-late'])], today: '2026-12-20' });
-    expect(keys(items)[0]).toBe('best-1');
+    expect(keys(items)[0]).toBe('party');
     expect(keys(items)).not.toContain('campaign:hanukkah');
   });
 
