@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFeed, isPublic } from '../src/lib/feed';
+import { buildFeed, categoriesOf, isPublic } from '../src/lib/feed';
 
 type P = Parameters<typeof buildFeed>[0]['products'][number];
 const product = (id: string, data: Partial<P['data']> = {}): P => ({
@@ -72,5 +72,14 @@ describe('feed order', () => {
 
   it('still ends with the idea card when there are no products', () => {
     expect(keys(buildFeed({ products: [], campaigns: [], today: '2026-12-04' }))).toEqual(['idea']);
+  });
+});
+
+describe('chip categories', () => {
+  it('lists the own category first, then extra chips, without repeats', () => {
+    expect(categoriesOf({ category: 'event-trays', also_in: ['cakes', 'event-trays'] })).toEqual(['event-trays', 'cakes']);
+  });
+  it('works without extra chips', () => {
+    expect(categoriesOf({ category: 'cookies' })).toEqual(['cookies']);
   });
 });

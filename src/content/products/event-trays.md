@@ -3,6 +3,8 @@ slug: event-trays
 title_he: מגשי אירוח לאירועים
 title_en: Event trays
 category: event-trays
+also_in:
+  - cakes
 featured: true
 sort: 30
 photos:

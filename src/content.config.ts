@@ -19,6 +19,8 @@ const products = defineCollection({
       title_he: z.string(),
       title_en: z.string().optional(), // English site falls back to Hebrew
       category: z.enum(CATEGORIES),
+      // Extra chips that also show this product (e.g. the event trays also under cakes to order).
+      also_in: z.array(z.enum(CATEGORIES)).default([]),
       from_price: z.number().int().positive().optional(), // shown as "from ₪X"; missing = "price on request"
       lead_days: z.number().int().min(0).optional(), // falls back to settings.default_lead_days
       photos: z

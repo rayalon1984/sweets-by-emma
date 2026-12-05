@@ -5,7 +5,7 @@ import { leadText, priceText } from '../lib/cards';
 import { copy } from '../lib/copy';
 import { CATEGORIES } from '../content.config';
 import { todayIL } from '../lib/dates';
-import { buildFeed } from '../lib/feed';
+import { buildFeed, categoriesOf } from '../lib/feed';
 import { pick } from '../lib/i18n';
 import { ideaLink } from '../lib/order';
 import type { Locale } from '../lib/whatsapp';
@@ -54,7 +54,7 @@ const idea = ideaLink(settings.whatsapp, locale);
       if (item.kind === 'product') {
         const p = item.product;
         return (
-          <article class="card product" data-kind="product" data-category={p.data.category}>
+          <article class="card product" data-kind="product" data-categories={categoriesOf(p.data).join(' ')}>
             <Media locale={locale} product={p} eager={item === firstProduct} />
             <div class="info">
               <h2><a href={productPath(locale, p.id)}>{productTitle(locale, p)}</a></h2>
@@ -99,8 +99,8 @@ const idea = ideaLink(settings.whatsapp, locale);
       const filter = chip.dataset.filter!;
       chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
       for (const card of cards) {
-        const { kind, category } = card.dataset;
-        card.hidden = filter !== 'all' && kind !== 'idea' && category !== filter;
+        const { kind, categories = '' } = card.dataset;
+        card.hidden = filter !== 'all' && kind !== 'idea' && !categories.split(' ').includes(filter);
       }
       empty.hidden = cards.some((c) => c.dataset.kind === 'product' && !c.hidden);
       feed.scrollTop = 0;
