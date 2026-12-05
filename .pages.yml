@@ -38,17 +38,7 @@ content:
             - { value: cakes, label: עוגות להזמנה }
             - { value: cookies, label: עוגיות ומיוחדים }
             - { value: event-trays, label: מגשי אירוח }
-      - name: also_in
-        label: "להציג גם בקטגוריות (לא חובה)"
-        type: select
-        options:
-          multiple: true
-          values:
-            - { value: designed-cakes, label: עוגות מעוצבות }
-            - { value: party-sets, label: מארזי יום הולדת }
-            - { value: cakes, label: עוגות להזמנה }
-            - { value: cookies, label: עוגיות ומיוחדים }
-            - { value: event-trays, label: מגשי אירוח }
+      - { name: also_in, type: string, list: true, hidden: true } # not shown to Emma; listed so a CMS save keeps event-trays under cakes
       - { name: from_price, label: "מחיר התחלתי בשקלים (החל מ-)", type: number }
       - { name: lead_days, label: "כמה ימים מראש להזמין (ריק = 3)", type: number }
       - name: photos
