@@ -89,7 +89,7 @@ const idea = ideaLink(settings.whatsapp, locale);
 <OrderSheet locale={locale} />
 
 <script>
-  import { PEEK_KEY, shouldPeek } from '../lib/peek';
+  import { PEEK_KEY, RAIL_NUDGE_KEY, shouldNudgeRail, shouldPeek } from '../lib/peek';
 
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const cards = [...feed.querySelectorAll<HTMLElement>('.card[data-kind]')];
@@ -163,6 +163,45 @@ const idea = ideaLink(settings.whatsapp, locale);
     feed.addEventListener('pointerdown', stop, { once: true });
     feed.classList.add('peek');
   }, 900);
+
+  // Sideways nudge, once ever: when the "more cakes" rail is first well on screen, its slides slide toward the next cake.
+  const rail = rails[0];
+  if (rail && 'IntersectionObserver' in window) {
+    const watch = new IntersectionObserver(
+      (seen) => {
+        if (!seen.some((e) => e.isIntersecting)) return;
+        let shown = true;
+        try {
+          shown = localStorage.getItem(RAIL_NUDGE_KEY) === '1';
+        } catch {
+          // storage blocked: skip the nudge
+        }
+        const go = shouldNudgeRail({
+          reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+          alreadyShown: shown,
+          view: feed.dataset.view,
+          scrollLeft: Math.round(rail.scrollLeft),
+          visibleSlides: [...rail.children].filter((c) => !(c as HTMLElement).hidden).length,
+        });
+        // Grid view or a filtered rail may change later, so only a real nudge (or a done one) ends the watch.
+        if (shown || rail.scrollLeft !== 0) watch.disconnect();
+        if (!go) return;
+        watch.disconnect();
+        try {
+          localStorage.setItem(RAIL_NUDGE_KEY, '1');
+        } catch {
+          // nothing to remember
+        }
+        const stop = () => rail.classList.remove('nudge');
+        // A timer, not animationend: a filter tap may hide the slides mid-nudge, and the class must not stay behind.
+        window.setTimeout(stop, 1500);
+        rail.addEventListener('pointerdown', stop, { once: true });
+        rail.classList.add('nudge');
+      },
+      { root: feed, threshold: 0.6 },
+    );
+    watch.observe(rail);
+  }
 
   // Swipe hint, first visit only.
   const hint = document.querySelector<HTMLElement>('.swipe-hint')!;
