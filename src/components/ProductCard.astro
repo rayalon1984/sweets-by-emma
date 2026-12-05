@@ -1,0 +1,27 @@
+---
+// One product as a full card: its photos, name, price, lead time and the order, heart and share buttons.
+import settings from '../data/settings.json';
+import { leadText, priceText } from '../lib/cards';
+import type { Locale } from '../lib/whatsapp';
+import Actions from './Actions.astro';
+import Media from './Media.astro';
+import { productPath, productTitle, type Product } from './data';
+
+interface Props {
+  locale: Locale;
+  product: Product;
+  eager?: boolean;
+}
+const { locale, product, eager = false } = Astro.props;
+---
+<article class="card product" data-kind="product" data-category={product.data.category}>
+  <Media locale={locale} product={product} eager={eager} />
+  <div class="info">
+    <h2><a href={productPath(locale, product.id)}>{productTitle(locale, product)}</a></h2>
+    <p class="meta">
+      <span class="price">{priceText(locale, product.data.from_price)}</span>
+      <span class="lead">{leadText(locale, product.data.lead_days ?? settings.default_lead_days ?? 3)}</span>
+    </p>
+    <Actions locale={locale} product={product} />
+  </div>
+</article>

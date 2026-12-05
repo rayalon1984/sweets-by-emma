@@ -21,6 +21,28 @@ export type FeedItem<P, C> =
   | { kind: 'product'; product: P }
   | { kind: 'idea' };
 
+/** Products of this category share one horizontal carousel, placed where the first of them would be. */
+export const RAIL_CATEGORY = 'cakes';
+
+export type FeedEntry<P, C> = { kind: 'item'; item: FeedItem<P, C> } | { kind: 'rail'; products: P[] };
+
+/** Collapses every RAIL_CATEGORY product into one rail entry, at the position of the first one. */
+export function groupRail<P extends FeedProduct, C>(items: FeedItem<P, C>[]): FeedEntry<P, C>[] {
+  const isRail = (i: FeedItem<P, C>) => i.kind === 'product' && i.product.data.category === RAIL_CATEGORY;
+  const products = items.filter(isRail).map((i) => (i as { product: P }).product);
+  const entries: FeedEntry<P, C>[] = [];
+  let railPlaced = false;
+  for (const item of items) {
+    if (isRail(item)) {
+      if (!railPlaced) entries.push({ kind: 'rail', products });
+      railPlaced = true;
+    } else {
+      entries.push({ kind: 'item', item });
+    }
+  }
+  return entries;
+}
+
 /** Order of the sections on the "all" view, as Rotem set it. Categories not listed follow after. */
 export const SECTION_ORDER = ['party-sets', 'event-trays', 'designed-cakes', 'cakes'] as const;
 
