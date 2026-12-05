@@ -9,5 +9,11 @@ photos:
   - src: ../../assets/products/designed-cake-football.jpg
     alt_he: עוגה אדומה עם קרם מוזלף, הדפס אכיל בנושא כדורגל ונרות כדורגל
     alt_en: Red piped buttercream cake with a football-themed edible print and football candles
+  - src: ../../assets/products/designed-cake-princess.jpg
+    alt_he: עוגה ורודה עם קרם מוזלף והדפס אכיל של נסיכות, עם הכיתוב דניאלה בת 5
+    alt_en: Pink piped cake with a princess edible print and a name and age in Hebrew
+  - src: ../../assets/products/designed-cake-vintage-pink.jpg
+    alt_he: עוגת וינטג' בשמנת וורוד עם קרם מוזלף, סרטי סאטן ורודים, כיתוב Happy Birthday ונרות 13 כסופים
+    alt_en: Cream and pink vintage cake with piped buttercream, pink satin bows, Happy Birthday piping and silver 13 candles
 ---
 עוגה מעוצבת לפי הנושא שתבחרו, עם קרם מוזלף והדפס אכיל.

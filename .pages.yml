@@ -35,8 +35,8 @@ content:
           values:
             - { value: designed-cakes, label: עוגות מעוצבות }
             - { value: party-sets, label: מארזי יום הולדת }
-            - { value: yeast-cakes, label: עוגות שמרים }
-            - { value: cookies, label: עוגיות }
+            - { value: cakes, label: עוגות להזמנה }
+            - { value: cookies, label: עוגיות ומיוחדים }
             - { value: event-trays, label: מגשי אירוח }
       - { name: from_price, label: "מחיר התחלתי בשקלים (החל מ-)", type: number }
       - { name: lead_days, label: "כמה ימים מראש להזמין (ריק = 3)", type: number }

@@ -8,7 +8,7 @@ const isoDate = z.preprocess(
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
 );
 
-export const CATEGORIES = ['designed-cakes', 'party-sets', 'yeast-cakes', 'cookies', 'event-trays'] as const;
+export const CATEGORIES = ['designed-cakes', 'party-sets', 'cakes', 'cookies', 'event-trays'] as const;
 
 const products = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/products' }),
