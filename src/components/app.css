@@ -24,7 +24,9 @@ body:has(.app) { background: var(--cream); }
   flex: none; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0;
   border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.theme-toggle .mark { transition: transform 0.2s; }
+.theme-toggle .mark { height: 32px; transition: transform 0.2s; }
+/* Optical alignment: the cupcake's flat base sits on the SWEETS baseline instead of hanging below it. */
+.theme-toggle { transform: translateY(-8px); }
 .theme-toggle:active .mark { transform: scale(0.9) rotate(-8deg); }
 html:not([data-theme-chosen]) .theme-toggle { animation: invite 2.2s ease-in-out 1s 4; }
 @keyframes invite {
