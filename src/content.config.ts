@@ -8,7 +8,8 @@ const isoDate = z.preprocess(
   z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
 );
 
-export const CATEGORIES = ['designed-cakes', 'party-sets', 'cakes', 'cookies', 'event-trays'] as const;
+// Chip order on the home screen. "Cakes to order" sits right after "all" so a phone shows it without scrolling the chips.
+export const CATEGORIES = ['cakes', 'designed-cakes', 'party-sets', 'cookies', 'event-trays'] as const;
 
 const products = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/products' }),
@@ -28,13 +29,17 @@ const products = defineCollection({
             alt_en: z.string().optional(),
           }),
         )
-        .min(1),
+        .default([]), // a product can wait here without photos, but only while it is hidden (see refine below)
       video: z.string().optional(), // path under /public/videos, added with scripts/add-video.sh
       featured: z.boolean().default(false),
       sort: z.number().default(100),
       active: z.boolean().default(true),
       // Held back from the public site until something is cleared (e.g. a family's OK for a child's name).
       hold_reason: z.string().optional(),
+    })
+    .refine((p) => !p.active || p.photos.length > 0, {
+      message: 'מוצר שמוצג באתר צריך לפחות תמונה אחת. הוסיפי תמונה או כבי את "מוצג באתר".',
+      path: ['photos'],
     }),
 });
 
