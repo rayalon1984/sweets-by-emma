@@ -89,6 +89,8 @@ const idea = ideaLink(settings.whatsapp, locale);
 <OrderSheet locale={locale} />
 
 <script>
+  import { PEEK_KEY, shouldPeek } from '../lib/peek';
+
   const feed = document.querySelector<HTMLElement>('.feed')!;
   const cards = [...feed.querySelectorAll<HTMLElement>('.card[data-kind]')];
   const empty = feed.querySelector<HTMLElement>('.empty')!;
@@ -130,6 +132,34 @@ const idea = ideaLink(settings.whatsapp, locale);
       target.closest('.card')!.querySelector<HTMLAnchorElement>('h2 a')!.click();
     }
   });
+
+  // Peek once per visit: the cards lift a little so the next one shows, like a vertical video feed.
+  window.setTimeout(() => {
+    let shown = true;
+    try {
+      shown = sessionStorage.getItem(PEEK_KEY) === '1';
+    } catch {
+      // storage blocked: skip the peek
+    }
+    const go = shouldPeek({
+      reducedMotion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+      alreadyShown: shown,
+      view: feed.dataset.view,
+      scrollTop: feed.scrollTop,
+      visibleCards: cards.filter((c) => !c.hidden).length,
+    });
+    if (!go) return;
+    try {
+      sessionStorage.setItem(PEEK_KEY, '1');
+    } catch {
+      // nothing to remember
+    }
+    const stop = () => feed.classList.remove('peek');
+    // A timer, not animationend: a filter tap may hide the cards mid-peek, and the class must not stay behind.
+    window.setTimeout(stop, 1400);
+    feed.addEventListener('pointerdown', stop, { once: true });
+    feed.classList.add('peek');
+  }, 900);
 
   // Swipe hint, first visit only.
   const hint = document.querySelector<HTMLElement>('.swipe-hint')!;
