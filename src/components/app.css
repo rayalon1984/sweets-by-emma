@@ -115,8 +115,15 @@ html:not([data-theme-chosen]) .theme-toggle .mark { animation: bob 2.2s ease-in-
 /* One-time sideways nudge on the "more cakes" rail: the slides slide toward the next cake and back (src/lib/peek.ts says when). */
 .rail { --nudge: -18%; }
 [dir='rtl'] .rail { --nudge: 18%; }
-.rail.nudge > .card { animation: nudge 1.4s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
-@keyframes nudge { 35% { transform: translateX(var(--nudge)); } 70% { transform: none; } 85% { transform: translateX(calc(var(--nudge) / 4)); } 100% { transform: none; } }
+/* The label names the animation only, not the section: the chip keeps its own name. */
+.rail-hint {
+  position: absolute; inset-inline-end: 12px; top: 45%; margin: 0; padding: 8px 14px; border-radius: var(--radius);
+  background: var(--choc); background: color-mix(in srgb, var(--choc) 85%, transparent); color: var(--cream);
+  pointer-events: none; animation: rail-hint 2.2s ease-in-out both;
+}
+@keyframes rail-hint { 0% { opacity: 0; } 15%, 75% { opacity: 1; } 100% { opacity: 0; } }
+.rail.nudge > .card { animation: rail-nudge 1.4s cubic-bezier(0.3, 0.7, 0.3, 1) both; }
+@keyframes rail-nudge { 35% { transform: translateX(var(--nudge)); } 70% { transform: none; } 85% { transform: translateX(calc(var(--nudge) / 4)); } 100% { transform: none; } }
 @keyframes peek { 35% { transform: translateY(-16%); } 70% { transform: none; } 85% { transform: translateY(-4%); } 100% { transform: none; } }
 
 /* Catalogue view: the same cards, two to a row. */

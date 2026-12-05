@@ -84,6 +84,7 @@ const idea = ideaLink(settings.whatsapp, locale);
     })}
   </main>
 
+  <p class="rail-hint" aria-hidden="true" hidden>{t.railHint}</p>
   <p class="swipe-hint" aria-hidden="true" hidden><span>↑</span>{t.swipeHint}</p>
 </div>
 <OrderSheet locale={locale} />
@@ -164,7 +165,8 @@ const idea = ideaLink(settings.whatsapp, locale);
     feed.classList.add('peek');
   }, 900);
 
-  // Sideways nudge, once ever: when the cakes rail is first well on screen, its slides slide toward the next cake.
+  // Sideways nudge, once ever: when the cakes rail is first well on screen, its slides slide toward the next cake
+  // under a "more cakes" label (the label is for the animation only; the section keeps its name).
   const rail = rails[0];
   if (rail && 'IntersectionObserver' in window) {
     const watch = new IntersectionObserver(
@@ -192,11 +194,16 @@ const idea = ideaLink(settings.whatsapp, locale);
         } catch {
           // nothing to remember
         }
-        const stop = () => rail.classList.remove('nudge');
+        const label = document.querySelector<HTMLElement>('.rail-hint')!;
+        const stop = () => {
+          rail.classList.remove('nudge');
+          label.hidden = true;
+        };
         // A timer, not animationend: a filter tap may hide the slides mid-nudge, and the class must not stay behind.
-        window.setTimeout(stop, 1500);
+        window.setTimeout(stop, 2200);
         rail.addEventListener('pointerdown', stop, { once: true });
         rail.classList.add('nudge');
+        label.hidden = false;
       },
       { root: feed, threshold: 0.6 },
     );
