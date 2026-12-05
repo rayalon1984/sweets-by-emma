@@ -3,7 +3,7 @@
 export const copy = {
   he: {
     description: 'עוגות מעוצבות, עוגות שמרים ועוגיות בהזמנה אישית',
-    chips: { all: 'הכל', 'designed-cakes': 'עוגות מעוצבות', 'party-sets': 'מארזי יום הולדת', cakes: 'עוגות נוספות', cookies: 'עוגיות ומיוחדים', 'event-trays': 'אירועים' },
+    chips: { all: 'הכל', 'designed-cakes': 'עוגות מעוצבות', 'party-sets': 'מארזי יום הולדת', cakes: 'עוגות להזמנה', cookies: 'עוגיות ומיוחדים', 'event-trays': 'אירועים' },
     chipsLabel: 'סינון לפי סוג',
     gridView: 'תצוגת קטלוג',
     themeToggle: 'מצב שוקולד כהה',
@@ -40,7 +40,7 @@ export const copy = {
   },
   en: {
     description: 'Designed cakes, yeast cakes and cookies, made to order',
-    chips: { all: 'All', 'designed-cakes': 'Designed cakes', 'party-sets': 'Party sets', cakes: 'More cakes', cookies: 'Cookies & specials', 'event-trays': 'Events' },
+    chips: { all: 'All', 'designed-cakes': 'Designed cakes', 'party-sets': 'Party sets', cakes: 'Cakes', cookies: 'Cookies & specials', 'event-trays': 'Events' },
     chipsLabel: 'Filter by type',
     gridView: 'Catalogue view',
     themeToggle: 'Dark chocolate mode',
