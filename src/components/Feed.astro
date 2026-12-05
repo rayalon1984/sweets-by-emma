@@ -4,7 +4,7 @@ import settings from '../data/settings.json';
 import { copy } from '../lib/copy';
 import { CATEGORIES } from '../content.config';
 import { todayIL } from '../lib/dates';
-import { buildFeed, groupRail } from '../lib/feed';
+import { buildFeed, categoriesOf, groupRail } from '../lib/feed';
 import { pick } from '../lib/i18n';
 import { ideaLink } from '../lib/order';
 import type { Locale } from '../lib/whatsapp';
@@ -102,8 +102,8 @@ const idea = ideaLink(settings.whatsapp, locale);
       const filter = chip.dataset.filter!;
       chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
       for (const card of cards) {
-        const { kind, category } = card.dataset;
-        card.hidden = filter !== 'all' && kind !== 'idea' && category !== filter;
+        const { kind, categories = '' } = card.dataset;
+        card.hidden = filter !== 'all' && kind !== 'idea' && !categories.split(' ').includes(filter);
       }
       // A rail with no slide left to show is hidden as a whole.
       for (const rail of rails) rail.hidden = [...rail.children].every((c) => (c as HTMLElement).hidden);

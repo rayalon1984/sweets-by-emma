@@ -21,6 +21,11 @@ export type FeedItem<P, C> =
   | { kind: 'product'; product: P }
   | { kind: 'idea' };
 
+/** Every chip a product shows under: its own category first, then any extra ones, without repeats. */
+export function categoriesOf(data: { category: string; also_in?: readonly string[] }): string[] {
+  return [...new Set([data.category, ...(data.also_in ?? [])])];
+}
+
 /** Products of this category share one horizontal carousel, placed where the first of them would be. */
 export const RAIL_CATEGORY = 'cakes';
 

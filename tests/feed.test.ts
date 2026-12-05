@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFeed, groupRail, isPublic } from '../src/lib/feed';
+import { buildFeed, categoriesOf, groupRail, isPublic } from '../src/lib/feed';
 
 type P = Parameters<typeof buildFeed>[0]['products'][number];
 const product = (id: string, data: Partial<P['data']> = {}): P => ({
@@ -105,5 +105,14 @@ describe('cake carousel', () => {
   it('leaves the list alone when there are no cakes', () => {
     const items = buildFeed({ products: [tray], campaigns: [], today: '2026-12-04' });
     expect(groupRail(items).map((e) => e.kind)).toEqual(['item', 'item']);
+  });
+});
+
+describe('chip categories', () => {
+  it('lists the own category first, then extra chips, without repeats', () => {
+    expect(categoriesOf({ category: 'event-trays', also_in: ['cakes', 'event-trays'] })).toEqual(['event-trays', 'cakes']);
+  });
+  it('works without extra chips', () => {
+    expect(categoriesOf({ category: 'cookies' })).toEqual(['cookies']);
   });
 });
