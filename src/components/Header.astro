@@ -24,10 +24,15 @@ const otherHref = alternate ?? homePath(locale === 'he' ? 'en' : 'he');
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
     </a>
   )}
-  <a class="brand" href={homePath(locale)} dir="ltr">
-    <Image class="mark" src={mark} alt="" height={36} densities={[1, 2, 3]} loading="eager" />
-    <span class="sweets">SWEETS</span> <span class="by">by Emma</span>
-  </a>
+  <div class="brand-row" dir="ltr">
+    <!-- The cupcake switches cream/chocolate. It is its own button, so it never navigates home like the name does. -->
+    <button class="theme-toggle" type="button" aria-pressed="false" aria-label={t.themeToggle} title={t.themeToggle}>
+      <Image class="mark" src={mark} alt="" height={36} densities={[1, 2, 3]} loading="eager" />
+    </button>
+    <a class="brand" href={homePath(locale)}>
+      <span class="sweets">SWEETS</span> <span class="by">by Emma</span>
+    </a>
+  </div>
   <span class="spacer"></span>
   {galleryLink && (
     <a class="icon-button" href={`${homePath(locale)}gallery/`} aria-label={t.gallery} title={t.gallery}>
@@ -41,3 +46,24 @@ const otherHref = alternate ?? homePath(locale === 'he' ? 'en' : 'he');
   )}
   <a class="icon-button lang" href={otherHref} lang={locale === 'he' ? 'en' : 'he'} aria-label={`${t.otherLang.label} - ${t.otherLang.name}`}>{t.otherLang.label}</a>
 </header>
+
+<script>
+  import { THEME_COLORS, THEME_KEY, otherTheme, type Theme } from '../lib/theme';
+
+  const root = document.documentElement;
+  const current = (): Theme => (root.dataset.theme === 'choc' ? 'choc' : 'cream');
+  const sync = () => {
+    for (const b of document.querySelectorAll('.theme-toggle')) b.setAttribute('aria-pressed', String(current() === 'choc'));
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', THEME_COLORS[current()]);
+  };
+  sync();
+  for (const button of document.querySelectorAll('.theme-toggle')) {
+    button.addEventListener('click', () => {
+      const next = otherTheme(current());
+      root.dataset.theme = next;
+      root.dataset.themeChosen = ''; // the visitor found it: stop inviting
+      try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode: still switches for this visit */ }
+      sync();
+    });
+  }
+</script>

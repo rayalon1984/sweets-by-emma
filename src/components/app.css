@@ -16,7 +16,23 @@ body:has(.app) { background: var(--cream); }
 /* Top bar and chips */
 .topbar { display: flex; align-items: center; gap: 4px; padding: max(6px, env(safe-area-inset-top)) 8px 2px 12px; }
 .brand { display: flex; align-items: center; gap: 6px; min-height: var(--tap); white-space: nowrap; color: var(--choc); text-decoration: none; }
+.brand-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .mark { width: auto; height: 36px; }
+/* The cupcake is a button (cream/chocolate). A soft glow pulses a few times to invite a tap, then rests;
+   once the visitor has chosen, it stays still. Reduced motion stops it via tokens.css. */
+.theme-toggle {
+  flex: none; display: inline-grid; place-items: center; width: var(--tap); height: var(--tap); padding: 0;
+  border: 0; border-radius: var(--radius-pill); background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.theme-toggle .mark { transition: transform 0.2s; }
+.theme-toggle:active .mark { transform: scale(0.9) rotate(-8deg); }
+html:not([data-theme-chosen]) .theme-toggle { animation: invite 2.2s ease-in-out 1s 4; }
+@keyframes invite {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 14px 4px color-mix(in srgb, var(--coral) 55%, transparent); }
+}
+html:not([data-theme-chosen]) .theme-toggle .mark { animation: bob 2.2s ease-in-out 1s 4; }
+@keyframes bob { 50% { transform: translateY(-2px) scale(1.06); } }
 .sweets { font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: 1px; }
 .by { font-family: var(--font-script); font-size: 19px; color: var(--gold); }
 .spacer { flex: 1; }
@@ -154,3 +170,26 @@ body:has(.app) { background: var(--cream); }
 @keyframes burst { from { transform: translate(-50%, -50%) scale(0.6); } to { transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.2); opacity: 0; } }
 .sprinkle { top: -20px; width: 5px; height: 15px; border-radius: 3px; animation: fall 1.6s ease-in both; }
 @keyframes fall { to { transform: translateY(105vh) rotate(var(--spin)); } }
+
+/* Chocolate theme: the dark look from before the cream preview, chosen with the cupcake (src/lib/theme.ts). */
+body:has(.app), .app { transition: background-color 0.3s, color 0.3s; }
+html[data-theme='choc'] body:has(.app) { background: var(--choc); }
+html[data-theme='choc'] .app { background: var(--choc); color: var(--cream); }
+html[data-theme='choc'] :focus-visible { outline-color: var(--gold); }
+html[data-theme='choc'] .sheet :focus-visible, html[data-theme='choc'] .banner :focus-visible, html[data-theme='choc'] .notice :focus-visible { outline-color: var(--choc); }
+html[data-theme='choc'] .brand, html[data-theme='choc'] .app .icon-button { color: var(--cream); }
+html[data-theme='choc'] .sheet .icon-button { color: var(--choc); }
+html[data-theme='choc'] .app .icon-button[aria-pressed='true'] { color: var(--coral); }
+html[data-theme='choc'] .chip { background: transparent; color: var(--cream); }
+html[data-theme='choc'] .chip[aria-pressed='true'] { background: var(--coral); color: var(--choc); }
+html[data-theme='choc'] .slide .fill { filter: blur(22px) brightness(0.65); }
+html[data-theme='choc'] .price { color: var(--gold); font-weight: 500; }
+html[data-theme='choc'] .lead { color: var(--coral-soft); }
+html[data-theme='choc'] .feed[data-view='grid'] .product { border-color: var(--choc-soft); background: transparent; }
+html[data-theme='choc'] .pickup { color: inherit; opacity: 0.85; }
+html[data-theme='choc'] .toast { background: var(--cream); color: var(--choc); }
+html[data-theme='choc']:not([data-theme-chosen]) .theme-toggle { animation-name: invite-gold; }
+@keyframes invite-gold {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50% { box-shadow: 0 0 14px 4px color-mix(in srgb, var(--gold) 60%, transparent); }
+}
