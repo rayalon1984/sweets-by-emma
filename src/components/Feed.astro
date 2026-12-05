@@ -164,7 +164,7 @@ const idea = ideaLink(settings.whatsapp, locale);
     feed.classList.add('peek');
   }, 900);
 
-  // Sideways nudge, once ever: when the "more cakes" rail is first well on screen, its slides slide toward the next cake.
+  // Sideways nudge, once ever: when the cakes rail is first well on screen, its slides slide toward the next cake.
   const rail = rails[0];
   if (rail && 'IntersectionObserver' in window) {
     const watch = new IntersectionObserver(
