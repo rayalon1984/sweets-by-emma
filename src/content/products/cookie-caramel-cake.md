@@ -1,8 +1,8 @@
 ---
 slug: cookie-caramel-cake
-title_he: עוגת קרם עם קרמל עוגיות
-title_en: Cream cake with cookie caramel
-category: designed-cakes
+title_he: עוגת לוטוס
+title_en: Lotus cake
+category: cakes
 sort: 50
 photos:
   - src: ../../assets/products/cookie-caramel-cake.jpg
